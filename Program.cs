@@ -368,20 +368,22 @@ internal sealed class MainForm : Form
                     var entry = group[i];
                     duplicateRows.Add(new DuplicateRow
                     {
-                        DeleteSelected = i > 0,
+                        DeleteSelected = !similarImages && i > 0,
                         Group = groupNo,
                         Kind = similarImages ? "相似图片" : "内容完全相同",
                         SizeBytes = entry.Size,
                         Path = entry.Path,
-                        Suggestion = i == 0 ? "建议保留" : "可考虑移除"
+                        Suggestion = i == 0 ? "建议保留" : similarImages ? "相似，需检查" : "可考虑移除"
                     });
-                    if (i > 0) reclaimable += entry.Size;
+                    if (i > 0 && !similarImages) reclaimable += entry.Size;
                 }
                 groupNo++;
             }
             duplicateStatus.Text = groups.Count == 0
                 ? "扫描完成：没有发现重复项目。"
-                : $"扫描完成：发现 {groups.Count} 组，{duplicateRows.Count} 个文件；按默认建议移除约 {FormatSize(reclaimable)}。请检查后再移入回收站。";
+                : similarImages
+                    ? $"扫描完成：发现 {groups.Count} 组相似图片；相似图片不会默认勾选，请人工核对后再选择。"
+                    : $"扫描完成：发现 {groups.Count} 组，{duplicateRows.Count} 个文件；默认勾选项约 {FormatSize(reclaimable)}。请检查后再移入回收站。";
         }
         catch (OperationCanceledException) { duplicateStatus.Text = "扫描已取消。"; }
         catch (Exception ex) { duplicateStatus.Text = "扫描失败：" + ex.Message; }
@@ -525,6 +527,12 @@ internal sealed class MainForm : Form
 
     private static long GetDirectorySize(string root)
     {
+        try
+        {
+            var rootAttributes = File.GetAttributes(root);
+            if ((rootAttributes & FileAttributes.ReparsePoint) != 0 || (rootAttributes & FileAttributes.Directory) == 0) return 0;
+        }
+        catch { return 0; }
         long total = 0;
         foreach (var file in EnumerateFilesSafe(root, CancellationToken.None))
         {
@@ -558,6 +566,12 @@ internal sealed class MainForm : Form
 
     private static (long Bytes, int Files, int Skipped) CleanDirectoryContents(string root)
     {
+        try
+        {
+            var rootAttributes = File.GetAttributes(root);
+            if ((rootAttributes & FileAttributes.ReparsePoint) != 0 || (rootAttributes & FileAttributes.Directory) == 0) return (0, 0, 1);
+        }
+        catch { return (0, 0, 1); }
         long bytes = 0;
         int files = 0, skipped = 0;
         var dirs = new List<string>();
