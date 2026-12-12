@@ -5,7 +5,6 @@ using System.IO;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
-using Microsoft.VisualBasic.FileIO;
 
 namespace PCCleaner;
 
@@ -414,7 +413,7 @@ internal sealed class MainForm : Form
                     {
                         if (File.Exists(row.Path))
                         {
-                            FileSystem.DeleteFile(row.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                            Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(row.Path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
                             moved++;
                         }
                         else failed++;
