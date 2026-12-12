@@ -39,7 +39,7 @@ jobs:
               gh api --method DELETE "repos/$REPO/releases/$id"
             done
           fi
-          CUTOFF_ARTIFACT=$(date -u -d '7 days ago' +%s)
+          CUTOFF_ARTIFACT=$(date -u -d '1 day ago' +%s)
           mapfile -t ARTIFACT_ROWS < <(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | [.id, .created_at] | @tsv')
           for row in "${ARTIFACT_ROWS[@]}"; do
             IFS=$'\t' read -r id created <<< "$row"
@@ -49,7 +49,7 @@ jobs:
               gh api --method DELETE "repos/$REPO/actions/artifacts/$id"
             fi
           done
-          CUTOFF_CACHE=$(date -u -d '14 days ago' +%s)
+          CUTOFF_CACHE=$(date -u -d '1 day ago' +%s)
           mapfile -t CACHE_ROWS < <(gh api --paginate "repos/$REPO/actions/caches?per_page=100" --jq '.actions_caches[] | [.id, .last_accessed_at] | @tsv')
           for row in "${CACHE_ROWS[@]}"; do
             IFS=$'\t' read -r id accessed <<< "$row"
@@ -59,7 +59,7 @@ jobs:
               gh api --method DELETE "repos/$REPO/actions/caches/$id"
             fi
           done
-          CUTOFF_RUN=$(date -u -d '30 days ago' +%s)
+          CUTOFF_RUN=$(date -u -d '1 day ago' +%s)
           mapfile -t RUN_ROWS < <(gh api --paginate "repos/$REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | [.id, .created_at] | @tsv')
           for row in "${RUN_ROWS[@]}"; do
             IFS=$'\t' read -r id created <<< "$row"
