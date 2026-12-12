@@ -842,9 +842,7 @@ internal sealed class MainForm : Form
     {
         busy = value;
         UseWaitCursor = value;
-        foreach (Control c in tabs.Controls)
-            c.Enabled = !value;
-        if (!value) tabs.Enabled = true;
+        // Keep the pages enabled so the Cancel buttons remain usable during long scans.
     }
 
     private static string FormatSize(long size)
