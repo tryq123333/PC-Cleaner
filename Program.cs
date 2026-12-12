@@ -809,6 +809,7 @@ internal sealed class MainForm : Form
             col.DataPropertyName = c.Property;
             col.HeaderText = c.Header;
             col.Width = c.Width;
+            col.ReadOnly = !c.Check;
             col.SortMode = DataGridViewColumnSortMode.Automatic;
             grid.Columns.Add(col);
         }
