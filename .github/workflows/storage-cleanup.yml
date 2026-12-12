@@ -53,7 +53,7 @@ jobs:
               printf -- '- 工作流：%s\n- 结果：failure\n- 分支：%s\n- Commit：%s\n- 触发方式：%s\n- 时间（UTC）：%s\n- 运行记录：%s\n\n' "$RUN_NAME" "$BRANCH" "$HEAD_SHA" "$EVENT_NAME" "$CREATED_AT" "$RUN_URL"
               echo '#### 失败日志关键摘录'
               if [[ -s "$LOG_FILE" ]]; then
-                (grep -Ei '(^|[[:space:]])(error|fatal|failed|failure|exception|denied|not found|could not|unable to)([:[:space:]]|$)|##\[error\]' "$LOG_FILE" | tail -n 80 || tail -n 80 "$LOG_FILE") | head -c 12000
+                (grep -Ei 'error|fatal|failed|failure|exception|denied|not found|could not|unable to|##\[error\]' "$LOG_FILE" | tail -n 80 || tail -n 80 "$LOG_FILE") | head -c 12000
                 echo
               else
                 echo '未能通过 GitHub CLI 获取失败日志；请立即打开上方运行记录链接查看。'
