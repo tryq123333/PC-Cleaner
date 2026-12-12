@@ -1,0 +1,79 @@
+name: Cleanup GitHub Storage
+
+on:
+  workflow_run:
+    types: [completed]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: github-storage-cleanup-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.name != 'Cleanup GitHub Storage')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove old generated storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Repository: $REPO"
+
+          # Keep the newest Release and its assets. Delete older Release records/assets,
+          # but deliberately keep Git tags and source history.
+          mapfile -t RELEASE_IDS < <(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].id')
+          if (( ${#RELEASE_IDS[@]} > 1 )); then
+            for id in "${RELEASE_IDS[@]:1}"; do
+              echo "Deleting old Release $id (tag is preserved)"
+              gh api --method DELETE "repos/$REPO/releases/$id"
+            done
+          fi
+
+          # Delete workflow artifacts older than 7 days.
+          CUTOFF_ARTIFACT=$(date -u -d '7 days ago' +%s)
+          while IFS=$'\t' read -r id created; do
+            [[ -z "${id:-}" ]] && continue
+            created_ts=$(date -u -d "$created" +%s)
+            if (( created_ts < CUTOFF_ARTIFACT )); then
+              echo "Deleting artifact $id ($created)"
+              gh api --method DELETE "repos/$REPO/actions/artifacts/$id"
+            fi
+          done < <(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | [.id, .created_at] | @tsv')
+
+          # Delete Actions caches not accessed in the last 14 days.
+          CUTOFF_CACHE=$(date -u -d '14 days ago' +%s)
+          while IFS=$'\t' read -r id accessed; do
+            [[ -z "${id:-}" ]] && continue
+            accessed_ts=$(date -u -d "$accessed" +%s)
+            if (( accessed_ts < CUTOFF_CACHE )); then
+              echo "Deleting Actions cache $id (last accessed $accessed)"
+              gh api --method DELETE "repos/$REPO/actions/caches/$id"
+            fi
+          done < <(gh api --paginate "repos/$REPO/actions/caches?per_page=100" --jq '.actions_caches[] | [.id, .last_accessed_at] | @tsv')
+
+          # Remove old workflow runs and their logs after 30 days.
+          CUTOFF_RUN=$(date -u -d '30 days ago' +%s)
+          while IFS=$'\t' read -r id created; do
+            [[ -z "${id:-}" ]] && continue
+            created_ts=$(date -u -d "$created" +%s)
+            if (( created_ts < CUTOFF_RUN )); then
+              echo "Deleting workflow run $id ($created)"
+              gh api --method DELETE "repos/$REPO/actions/runs/$id"
+            fi
+          done < <(gh api --paginate "repos/$REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | [.id, .created_at] | @tsv')
+
+          echo "Storage cleanup finished."
