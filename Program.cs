@@ -305,6 +305,7 @@ internal sealed class MainForm : Form
                 return (freed, removed, skipped);
             });
             cleanStatus.Text = $"清理结束：释放约 {FormatSize(result.freed)}，删除文件 {result.removed} 个，跳过 {result.skipped} 个受保护或占用项目。";
+            SetBusy(false);
             await ScanCleanupAsync();
             cleanStatus.Text = $"清理结束：实际释放约 {FormatSize(result.freed)}；删除 {result.removed} 个文件，跳过 {result.skipped} 项。";
         }
