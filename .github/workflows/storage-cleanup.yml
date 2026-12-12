@@ -4,7 +4,7 @@ on:
   workflow_run:
     types: [completed]
   schedule:
-    - cron: "23 4 * * 1"
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 permissions:
